@@ -1,0 +1,14 @@
+# Defense in depth: never publish Worker source, Wrangler config, or secrets
+# if they are ever copied into this static-asset directory.
+wrangler.jsonc
+wrangler.json
+wrangler.toml
+src/
+worker-configuration.d.ts
+.dev.vars
+.dev.vars.*
+package.json
+package-lock.json
+node_modules/
+tsconfig.json
+test/

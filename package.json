@@ -1,0 +1,16 @@
+{
+  "name": "rocks-baptist-church",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --experimental-strip-types --test",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types --include-runtime false"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261208.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.173.1"
+  }
+}
