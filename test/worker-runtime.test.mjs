@@ -31,6 +31,12 @@ describe("workerd password gate", () => {
         assert.match(lockedBody, /Rocks Baptist Church — Site Under Development/);
         assert.doesNotMatch(lockedBody, /Sunday School/);
 
+        const lockedPdf = await dev.fetch("/baptist-faith-and-message.pdf", { redirect: "manual" });
+        assert.equal(lockedPdf.status, 200);
+        const lockedPdfBody = await lockedPdf.text();
+        assert.match(lockedPdfBody, /Site Under Development/);
+        assert.equal(lockedPdfBody.includes("%PDF"), false);
+
         const wrong = await dev.fetch("/", {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -63,7 +69,19 @@ describe("workerd password gate", () => {
         assert.equal(site.status, 200);
         const siteBody = await site.text();
         assert.match(siteBody, /Sunday School/);
+        assert.match(siteBody, /id="beliefs"/);
+        assert.match(siteBody, /href="\/baptist-faith-and-message\.pdf"/);
         assert.equal(siteBody, readFileSync("public/index.html", "utf8"));
+
+        const pdf = await dev.fetch("/baptist-faith-and-message.pdf", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        assert.equal(pdf.status, 200);
+        assert.match(pdf.headers.get("content-type") ?? "", /^application\/pdf\b/);
+        const pdfBytes = Buffer.from(await pdf.arrayBuffer());
+        assert.deepEqual(pdfBytes, readFileSync("public/baptist-faith-and-message.pdf"));
+        assert.equal(pdfBytes.subarray(0, 5).toString(), "%PDF-");
 
         const config = await dev.fetch("/wrangler.jsonc", {
           headers: { cookie },
