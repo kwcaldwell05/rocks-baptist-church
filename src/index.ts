@@ -7,6 +7,9 @@
  *
  * Remove the gate by deleting this script and the Worker entry in
  * wrangler.jsonc, deploying, then deleting the SITE_PASSWORD secret.
+ *
+ * Unknown paths are served from public/404.html with HTTP 404 only after
+ * this gate allows the request. Unauthenticated requests never receive it.
  */
 
 type GateEnv = Env & {
@@ -18,6 +21,7 @@ const COOKIE_NAME = "rbc_dev_gate";
 const TOKEN_CONTEXT = "rocks-baptist-church-dev-gate-v1";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const MAX_FORM_BYTES = 8 * 1024;
+const NOT_FOUND_ASSET = "/404.html";
 const PAGE_TITLE = "Rocks Baptist Church — Site Under Development";
 
 export default {
@@ -98,16 +102,44 @@ async function submitPassword(request: Request, password: string): Promise<Respo
 
 async function serveAsset(request: Request, env: GateEnv): Promise<Response> {
   const asset = await env.ASSETS.fetch(request);
+  if (asset.status === 404 && new URL(request.url).pathname !== NOT_FOUND_ASSET) {
+    await asset.body?.cancel();
+    return notFoundPage(request, env);
+  }
+  return privateAsset(asset);
+}
+
+async function notFoundPage(request: Request, env: GateEnv): Promise<Response> {
+  const pageUrl = new URL(NOT_FOUND_ASSET, request.url);
+  const page = await env.ASSETS.fetch(new Request(pageUrl, { method: "GET" }));
+  const headers = new Headers(page.headers);
+  applyPrivateCache(headers);
+  if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", "text/html; charset=utf-8");
+  }
+  if (request.method === "HEAD") await page.body?.cancel();
+  return new Response(request.method === "HEAD" ? null : page.body, {
+    status: 404,
+    statusText: "Not Found",
+    headers,
+  });
+}
+
+function privateAsset(asset: Response): Response {
   const headers = new Headers(asset.headers);
-  // Keep the unlocked site out of shared caches. run_worker_first invokes this
-  // Worker on every request; a public cache entry would skip that check.
-  headers.set("Cache-Control", "private, no-store");
-  headers.set("CDN-Cache-Control", "no-store");
+  applyPrivateCache(headers);
   return new Response(asset.body, {
     status: asset.status,
     statusText: asset.statusText,
     headers,
   });
+}
+
+function applyPrivateCache(headers: Headers): void {
+  // Keep the unlocked site out of shared caches. run_worker_first invokes this
+  // Worker on every request; a public cache entry would skip that check.
+  headers.set("Cache-Control", "private, no-store");
+  headers.set("CDN-Cache-Control", "no-store");
 }
 
 async function unlockToken(password: string): Promise<string> {

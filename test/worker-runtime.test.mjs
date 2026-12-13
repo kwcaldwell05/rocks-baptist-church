@@ -37,6 +37,16 @@ describe("workerd password gate", () => {
         assert.match(lockedPdfBody, /Site Under Development/);
         assert.equal(lockedPdfBody.includes("%PDF"), false);
 
+        const lockedMissing = await dev.fetch("/no-such-page", { redirect: "manual" });
+        assert.equal(lockedMissing.status, 200);
+        const lockedMissingBody = await lockedMissing.text();
+        assert.match(lockedMissingBody, /Site Under Development/);
+        assert.doesNotMatch(lockedMissingBody, /We couldn't find that page/);
+
+        const lockedRobots = await dev.fetch("/robots.txt", { redirect: "manual" });
+        assert.equal(lockedRobots.status, 200);
+        assert.match(await lockedRobots.text(), /Site Under Development/);
+
         const wrong = await dev.fetch("/", {
           method: "POST",
           headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -73,6 +83,52 @@ describe("workerd password gate", () => {
         assert.match(siteBody, /href="\/baptist-faith-and-message\.pdf"/);
         assert.equal(siteBody, readFileSync("public/index.html", "utf8"));
 
+        const missing = await dev.fetch("/no-such-page", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        assert.equal(missing.status, 404);
+        assert.equal(missing.headers.get("cache-control"), "private, no-store");
+        const missingBody = await missing.text();
+        assert.equal(missingBody, readFileSync("public/404.html", "utf8"));
+        assert.match(missingBody, /href="\/"/);
+        assert.doesNotMatch(missingBody, /Site Under Development/);
+
+        const notFoundFile = await dev.fetch("/404.html", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        assert.equal(notFoundFile.status, 307);
+        assert.equal(notFoundFile.headers.get("location"), "/404");
+        const prettyNotFound = await dev.fetch("/404", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        assert.equal(prettyNotFound.status, 200);
+        assert.equal(await prettyNotFound.text(), readFileSync("public/404.html", "utf8"));
+
+        const robots = await dev.fetch("/robots.txt", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        assert.equal(robots.status, 200);
+        assert.equal(await robots.text(), readFileSync("public/robots.txt", "utf8"));
+
+        const sitemap = await dev.fetch("/sitemap.xml", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        assert.equal(sitemap.status, 200);
+        assert.equal(await sitemap.text(), readFileSync("public/sitemap.xml", "utf8"));
+
+        const favicon = await dev.fetch("/favicon.svg", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        assert.equal(favicon.status, 200);
+        assert.match(favicon.headers.get("content-type") ?? "", /image\/svg\+xml/);
+        assert.equal(await favicon.text(), readFileSync("public/favicon.svg", "utf8"));
+
         const pdf = await dev.fetch("/baptist-faith-and-message.pdf", {
           headers: { cookie },
           redirect: "manual",
@@ -106,6 +162,7 @@ describe("workerd password gate", () => {
           });
           assert.equal(hiddenResponse.status, 404, hidden);
           const hiddenBody = await hiddenResponse.text();
+          assert.match(hiddenBody, /We couldn't find that page/, hidden);
           assert.equal(hiddenBody.includes("run_worker_first"), false, hidden);
           assert.equal(hiddenBody.includes("timingSafeEqual"), false, hidden);
         }

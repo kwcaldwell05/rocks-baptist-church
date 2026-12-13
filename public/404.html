@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Page not found — Rocks Baptist Church</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;600&family=Libre+Franklin:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --parchment: #F2E9D8;
+    --walnut: #362419;
+    --walnut-soft: #5B4433;
+    --charcoal: #211712;
+    --brick: #9A4430;
+  }
+  *{ box-sizing: border-box; margin: 0; padding: 0; }
+  body{
+    min-height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(32px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(circle at 20% 20%, rgba(54,36,25,0.035), transparent 40%),
+      var(--parchment);
+    color: var(--walnut);
+    font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    line-height: 1.6;
+  }
+  main{ width: min(100%, 36rem); }
+  .mark{ width: 40px; height: 40px; margin-bottom: 28px; }
+  .eyebrow{
+    font-family: "Libre Franklin", "Segoe UI", sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--brick);
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  h1{
+    font-family: "Fraunces", Georgia, serif;
+    font-weight: 500;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    line-height: 1.08;
+    color: var(--charcoal);
+    margin-bottom: 16px;
+  }
+  p{
+    color: var(--walnut-soft);
+    font-size: 1.08rem;
+    max-width: 42ch;
+  }
+  a{
+    display: inline-block;
+    margin-top: 28px;
+    font-family: "Libre Franklin", "Segoe UI", sans-serif;
+    font-weight: 600;
+    font-size: 0.86rem;
+    letter-spacing: 0.03em;
+    text-decoration: none;
+    padding: 15px 28px;
+    border-radius: 3px;
+    background: var(--brick);
+    color: var(--parchment);
+  }
+  a:hover{ transform: translateY(-1px); }
+  :focus-visible{ outline: 3px solid var(--brick); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <svg class="mark" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M20 3L36 12V37H24V24H16V37H4V12L20 3Z" stroke="#362419" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M20 8V16" stroke="#9A4430" stroke-width="2" stroke-linecap="round"/>
+    <path d="M16 12H24" stroke="#9A4430" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+  <p class="eyebrow">Rocks Baptist Church</p>
+  <h1>We couldn't find that page.</h1>
+  <p>The address may have changed, or the page may have been moved. You can head back to the homepage and start again from there.</p>
+  <a href="/">Back to the homepage</a>
+</main>
+</body>
+</html>
