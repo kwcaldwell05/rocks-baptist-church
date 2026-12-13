@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { describe, it } from "node:test";
+import { unstable_dev } from "wrangler";
+
+describe("workerd password gate", () => {
+  it(
+    "serves public assets only after a password checked in the Workers runtime",
+    { timeout: 120_000 },
+    async () => {
+      const password = `pw-${crypto.randomUUID()}`;
+      const dev = await unstable_dev("src/index.ts", {
+        config: "wrangler.jsonc",
+        local: true,
+        logLevel: "error",
+        vars: { SITE_PASSWORD: password },
+        experimental: {
+          disableExperimentalWarning: true,
+          disableDevRegistry: true,
+          forceLocal: true,
+        },
+      });
+
+      try {
+        const locked = await dev.fetch("/", { redirect: "manual" });
+        assert.equal(locked.status, 200);
+        assert.equal(locked.headers.get("x-robots-tag"), "noindex, nofollow");
+        assert.equal(locked.headers.get("cache-control"), "no-store");
+        const lockedBody = await locked.text();
+        assert.match(lockedBody, /<meta name="robots" content="noindex, nofollow">/);
+        assert.match(lockedBody, /Rocks Baptist Church — Site Under Development/);
+        assert.doesNotMatch(lockedBody, /Sunday School/);
+
+        const wrong = await dev.fetch("/", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ password: `${password}-no`, next: "/" }),
+          redirect: "manual",
+        });
+        assert.equal(wrong.status, 401);
+        assert.equal(wrong.headers.get("set-cookie"), null);
+        assert.match(await wrong.text(), /That password is not correct/);
+
+        const opened = await dev.fetch("/", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ password, next: "/visit" }),
+          redirect: "manual",
+        });
+        assert.equal(opened.status, 303);
+        assert.equal(opened.headers.get("location"), "/visit");
+        const setCookie = opened.headers.get("set-cookie") ?? "";
+        assert.match(setCookie, /HttpOnly/);
+        assert.match(setCookie, /Secure/);
+        assert.match(setCookie, /SameSite=Lax/);
+        assert.equal(setCookie.includes(password), false);
+        const cookie = setCookie.split(";", 1)[0];
+
+        const site = await dev.fetch("/", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        assert.equal(site.status, 200);
+        const siteBody = await site.text();
+        assert.match(siteBody, /Sunday School/);
+        assert.equal(siteBody, readFileSync("public/index.html", "utf8"));
+
+        const config = await dev.fetch("/wrangler.jsonc", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        const configBody = await config.text();
+        assert.equal(config.status === 200 && configBody.includes("run_worker_first"), false);
+        assert.doesNotMatch(configBody, /SITE_PASSWORD/);
+
+        const source = await dev.fetch("/src/index.ts", {
+          headers: { cookie },
+          redirect: "manual",
+        });
+        const sourceBody = await source.text();
+        assert.doesNotMatch(sourceBody, /timingSafeEqual/);
+        assert.doesNotMatch(sourceBody, /unlockToken/);
+
+        for (const hidden of ["/.assetsignore", "/package.json", "/wrangler.jsonc", "/src/index.ts"]) {
+          const hiddenResponse = await dev.fetch(hidden, {
+            headers: { cookie },
+            redirect: "manual",
+          });
+          assert.equal(hiddenResponse.status, 404, hidden);
+          const hiddenBody = await hiddenResponse.text();
+          assert.equal(hiddenBody.includes("run_worker_first"), false, hidden);
+          assert.equal(hiddenBody.includes("timingSafeEqual"), false, hidden);
+        }
+      } finally {
+        await dev.stop();
+      }
+    },
+  );
+});

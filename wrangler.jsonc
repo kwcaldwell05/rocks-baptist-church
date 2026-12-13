@@ -1,8 +1,32 @@
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "rocks-baptist-church",
   "compatibility_date": "2026-07-03",
   "workers_dev": false,
+  "main": "src/index.ts",
+  // Development password gate. The password is the SITE_PASSWORD Worker secret
+  // only (`npx wrangler secret put SITE_PASSWORD`). Never put it in this file.
+  // Until that secret is set, the Worker returns 503 and does not serve the site.
+  //
+  // To take the gate down when the site is public:
+  // 1. Delete "main".
+  // 2. Delete assets.binding and assets.run_worker_first (keep assets.directory).
+  // 3. Delete src/index.ts and deploy (`npx wrangler deploy`).
+  // 4. Then delete the secret: `npx wrangler secret delete SITE_PASSWORD`.
   "assets": {
-    "directory": "."
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
   }
 }
