@@ -25,7 +25,7 @@ function testPassword() {
   return `pw-${crypto.randomUUID()}`;
 }
 
-function createEnv(password) {
+function createEnv(password, fetchAsset) {
   const calls = [];
   const env = {
     SITE_PASSWORD: password,
@@ -33,6 +33,7 @@ function createEnv(password) {
       async fetch(input) {
         const url = input instanceof Request ? input.url : String(input);
         calls.push(url);
+        if (typeof fetchAsset === "function") return fetchAsset(input);
         return new Response("CHURCH_ASSET Sunday School", {
           status: 200,
           headers: {
@@ -72,6 +73,7 @@ describe("wrangler config", () => {
     assert.equal(rawConfig.assets?.directory, "./public");
     assert.equal(rawConfig.assets?.binding, "ASSETS");
     assert.equal(rawConfig.assets?.run_worker_first, true);
+    assert.equal(rawConfig.assets?.not_found_handling, "404-page");
     assert.equal(rawConfig.workers_dev, false);
     assert.equal(JSON.stringify(rawConfig).includes("SITE_PASSWORD"), false);
 
@@ -87,6 +89,8 @@ describe("wrangler config", () => {
     assert.match(source, /timingSafeEqual/);
     assert.match(source, /HMAC/);
     assert.match(source, /env\.ASSETS\.fetch\(request\)/);
+    assert.match(source, /\/404\.html/);
+    assert.match(source, /status:\s*404/);
     assert.doesNotMatch(source, /SITE_PASSWORD\s*[:=]\s*["'`]/);
     assert.doesNotMatch(source, /SITE_PASSWORD\s*\?\?/);
     assert.doesNotMatch(source, /SITE_PASSWORD\s*\|\|/);
@@ -271,5 +275,150 @@ describe("development password gate", () => {
     );
     assert.equal(oversized.status, 400);
     assert.equal(calls.length, 0);
+  });
+
+  it("serves public/404.html with HTTP 404 only after the gate is unlocked", async () => {
+    const password = testPassword();
+    const notFoundHtml =
+      '<!DOCTYPE html><title>Page not found</title><h1>We couldn\'t find that page.</h1><a href="/">Back to the homepage</a>';
+    const fetchAsset = (input) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const pathname = new URL(url).pathname;
+      if (pathname === "/404.html") {
+        return new Response(notFoundHtml, {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        });
+      }
+      if (pathname === "/" || pathname.startsWith("/visit")) {
+        return new Response("CHURCH_ASSET Sunday School", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        });
+      }
+      return new Response("generic missing asset", {
+        status: 404,
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    };
+
+    const locked = createEnv(password, fetchAsset);
+    const lockedResponse = await worker.fetch(gateRequest("/no-such-page"), locked.env);
+    assert.equal(lockedResponse.status, 200);
+    const lockedBody = await lockedResponse.text();
+    assert.match(lockedBody, /Site Under Development/);
+    assert.doesNotMatch(lockedBody, /We couldn't find that page/);
+    assert.equal(locked.calls.length, 0);
+
+    const { env, calls } = createEnv(password, fetchAsset);
+    const opened = await unlock(env, "/");
+    const cookie = opened.headers.get("Set-Cookie")?.split(";", 1)[0];
+    const missing = await worker.fetch(
+      gateRequest("/no-such-page", { headers: { Cookie: cookie } }),
+      env,
+    );
+    assert.equal(missing.status, 404);
+    assert.equal(missing.statusText, "Not Found");
+    assert.equal(missing.headers.get("Cache-Control"), "private, no-store");
+    assert.equal(missing.headers.get("Content-Type"), "text/html; charset=utf-8");
+    const missingBody = await missing.text();
+    assert.equal(missingBody, notFoundHtml);
+    assert.match(missingBody, /href="\/"/);
+    assert.doesNotMatch(missingBody, /generic missing asset/);
+    assert.doesNotMatch(missingBody, /Site Under Development/);
+    assert.ok(calls.some((url) => url.endsWith("/404.html")));
+
+    const head = await worker.fetch(
+      gateRequest("/no-such-page", { method: "HEAD", headers: { Cookie: cookie } }),
+      env,
+    );
+    assert.equal(head.status, 404);
+    assert.equal(await head.text(), "");
+
+    const home = await worker.fetch(gateRequest("/", { headers: { Cookie: cookie } }), env);
+    assert.equal(home.status, 200);
+    assert.equal(await home.text(), "CHURCH_ASSET Sunday School");
+  });
+});
+
+describe("public site files", () => {
+  const site = readFileSync("public/index.html", "utf8");
+
+  it("hides edit flags and keeps the placeholder copy", () => {
+    assert.match(site, /\.edit-flag\{\s*display:\s*none/);
+    assert.equal(site.match(/class="edit-flag"/g)?.length, 4);
+    assert.match(site, /\[Add a paragraph here from your pastor or a longtime member/);
+    assert.match(site, /\[Add a milestone here — a building expansion/);
+    assert.match(site, /A short list to start with — tell us what your church actually runs/);
+    assert.match(site, /\[Describe your youth program — meeting day, age range, leader\.\]/);
+    assert.match(site, /\[Describe any food pantry, visitation, or mission work here\.\]/);
+    assert.doesNotMatch(site, /Add church email address/);
+    assert.doesNotMatch(site, />Email</);
+  });
+
+  it("keeps the founding facts and states both Sunday service times", () => {
+    assert.match(site, /Sunday School classes for all ages at 9:30 AM, before Morning Worship at 10:30 AM\./);
+    assert.doesNotMatch(site, /alongside the morning service/);
+    assert.match(site, /Presenting the good news of Jesus to the Pamplin area since 1772\./);
+    assert.match(site, /Working together to make disciples of Jesus Christ for the glory of God\./);
+    assert.match(site, /Baptist Faith and Message \(2000\)/);
+    assert.match(site, /Southern Baptist Convention/);
+    assert.match(site, />1772</);
+  });
+
+  it("adds navigation, metadata, and a no-script fallback", () => {
+    assert.match(site, /<noscript>[\s\S]*\.reveal\{\s*opacity:\s*1;\s*transform:\s*none;\s*\}/);
+    assert.match(site, /<span id="year">2026<\/span>/);
+    assert.equal(site.match(/href="#ministries"/g)?.length, 2);
+    assert.match(site, /<nav id="siteNav" aria-label="Primary">/);
+    assert.match(site, /<nav aria-label="Footer">/);
+    assert.match(site, /id="navToggle" type="button"/);
+    assert.match(site, /event\.key !== 'Escape'/);
+    assert.match(site, /navToggle\.focus\(\)/);
+    assert.match(site, /siteNav\.inert/);
+    assert.match(site, /visibility:\s*hidden/);
+    assert.match(site, /section\{[^}]*scroll-margin-top:\s*84px/);
+    assert.doesNotMatch(site, /#beliefs\{[^}]*scroll-margin-top/);
+    assert.match(site, /<link rel="canonical" href="https:\/\/rocksbaptist\.org\/">/);
+    assert.match(site, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/);
+    assert.match(site, /property="og:type" content="website"/);
+    assert.match(site, /property="og:title"/);
+    assert.match(site, /property="og:description"/);
+    assert.match(site, /property="og:url" content="https:\/\/rocksbaptist\.org\/"/);
+    assert.match(site, /property="og:site_name" content="Rocks Baptist Church"/);
+    assert.match(site, /name="twitter:card" content="summary"/);
+    assert.match(site, /name="twitter:title"/);
+    assert.match(site, /name="twitter:description"/);
+  });
+
+  it("ships robots, sitemap, favicon, and a branded 404", () => {
+    const robots = readFileSync("public/robots.txt", "utf8");
+    assert.match(robots, /^User-agent: \*\nAllow: \/\n\nSitemap: https:\/\/rocksbaptist\.org\/sitemap\.xml\n?$/);
+    const sitemap = readFileSync("public/sitemap.xml", "utf8");
+    assert.match(sitemap, /<loc>https:\/\/rocksbaptist\.org\/<\/loc>/);
+    const favicon = readFileSync("public/favicon.svg", "utf8");
+    assert.match(favicon, /<svg\b/);
+    assert.match(favicon, /#F2E9D8/);
+    assert.match(favicon, /#9A4430/);
+    const notFound = readFileSync("public/404.html", "utf8");
+    assert.match(notFound, /We couldn't find that page/);
+    assert.match(notFound, /href="\/"/);
+    assert.match(notFound, /Fraunces/);
+    assert.doesNotMatch(notFound, /Site Under Development/);
+  });
+
+  it("documents the gate without storing a password", () => {
+    const readme = readFileSync("README.md", "utf8");
+    assert.match(readme, /rocksbaptist\.org/);
+    assert.match(readme, /public\//);
+    assert.match(readme, /src\/index\.ts/);
+    assert.match(readme, /wrangler\.jsonc/);
+    assert.match(readme, /npm test/);
+    assert.match(readme, /npx tsc --noEmit/);
+    assert.match(readme, /npx wrangler deploy --dry-run/);
+    assert.match(readme, /SITE_PASSWORD/);
+    assert.match(readme, /not_found_handling/);
+    assert.doesNotMatch(readme, /SITE_PASSWORD\s*[:=]\s*["'`]/);
+    assert.doesNotMatch(readme, /password\s*[:=]\s*["'`][^"'`]+["'`]/i);
   });
 });

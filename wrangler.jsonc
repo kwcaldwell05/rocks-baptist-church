@@ -10,13 +10,19 @@
   //
   // To take the gate down when the site is public:
   // 1. Delete "main".
-  // 2. Delete assets.binding and assets.run_worker_first (keep assets.directory).
+  // 2. Delete assets.binding and assets.run_worker_first (keep assets.directory
+  //    and assets.not_found_handling).
   // 3. Delete src/index.ts and deploy (`npx wrangler deploy`).
   // 4. Then delete the secret: `npx wrangler secret delete SITE_PASSWORD`.
+  //
+  // not_found_handling serves public/404.html with HTTP 404 for unknown paths.
+  // run_worker_first still runs this gate first, so an unauthenticated request
+  // receives the password page and never the 404 page.
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": true
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
   },
   "observability": {
     "enabled": true,

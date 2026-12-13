@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rocks Baptist Church — Pamplin, Virginia</title>
 <meta name="description" content="Rocks Baptist Church in Pamplin, Virginia — presenting the good news of Jesus since 1772.">
+<link rel="canonical" href="https://rocksbaptist.org/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Rocks Baptist Church — Pamplin, Virginia">
+<meta property="og:description" content="Rocks Baptist Church in Pamplin, Virginia — presenting the good news of Jesus since 1772.">
+<meta property="og:url" content="https://rocksbaptist.org/">
+<meta property="og:site_name" content="Rocks Baptist Church">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Rocks Baptist Church — Pamplin, Virginia">
+<meta name="twitter:description" content="Rocks Baptist Church in Pamplin, Virginia — presenting the good news of Jesus since 1772.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=Source+Sans+3:wght@400;500;600;700&family=Libre+Franklin:wght@500;600&display=swap" rel="stylesheet">
@@ -155,10 +165,14 @@
       background: var(--parchment);
       border-bottom: 1px solid var(--line);
       transform: translateY(-130%);
-      transition: transform 0.3s ease;
+      visibility: hidden;
+      transition: transform 0.3s ease, visibility 0.3s ease;
       z-index: 90;
     }
-    #siteNav.open{ transform: translateY(0); }
+    #siteNav.open{
+      transform: translateY(0);
+      visibility: visible;
+    }
     #siteNav ul{
       flex-direction:column;
       gap:0;
@@ -285,8 +299,7 @@
   }
 
   /* ---------- Section shell ---------- */
-  section{ position: relative; padding: 88px 0; }
-  #beliefs{ scroll-margin-top: 84px; }
+  section{ position: relative; padding: 88px 0; scroll-margin-top: 84px; }
   .section-head{ max-width: 62ch; margin-bottom: 52px; }
   .section-head .eyebrow{ margin-bottom: 14px; }
   h2{
@@ -592,7 +605,7 @@
   }
 
   .edit-flag{
-    display:inline-block;
+    display:none;
     margin-left: 8px;
     font-family: var(--font-label);
     font-size: 0.62rem;
@@ -605,6 +618,11 @@
     vertical-align: middle;
   }
 </style>
+<noscript>
+  <style>
+    .reveal{ opacity:1; transform:none; }
+  </style>
+</noscript>
 </head>
 <body>
 
@@ -620,10 +638,10 @@
       </svg>
       Rocks Baptist Church
     </a>
-    <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="siteNav">
+    <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="siteNav">
       <span></span><span></span><span></span>
     </button>
-    <nav id="siteNav">
+    <nav id="siteNav" aria-label="Primary">
       <ul>
         <li><a href="#about">Welcome</a></li>
         <li><a href="#times">Service Times</a></li>
@@ -792,7 +810,7 @@
         <div class="min-card">
           <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21c-4-3-8-6-8-10a5 5 0 0 1 8-4 5 5 0 0 1 8 4c0 4-4 7-8 10Z"/></svg>
           <h3>Children's Ministry</h3>
-          <p>Sunday School classes for all ages, running alongside the morning service.</p>
+          <p>Sunday School classes for all ages at 9:30 AM, before Morning Worship at 10:30 AM.</p>
         </div>
         <div class="min-card">
           <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19V6a2 2 0 0 1 2-2h9l5 5v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 4v5h5"/></svg>
@@ -838,13 +856,6 @@
             </div>
           </div>
           <div class="info-row">
-            <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-            <div>
-              <div class="label">Email</div>
-              <div><em>[Add church email address]</em> <span class="edit-flag">Edit</span></div>
-            </div>
-          </div>
-          <div class="info-row">
             <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
             <div>
               <div class="label">Affiliation</div>
@@ -870,19 +881,20 @@
   <div class="wrap">
     <div class="foot-row">
       <div class="foot-brand">Rocks Baptist Church</div>
-      <nav>
+      <nav aria-label="Footer">
         <ul>
           <li><a href="#about">Welcome</a></li>
           <li><a href="#times">Service Times</a></li>
           <li><a href="#history">History</a></li>
           <li><a href="#beliefs">Beliefs</a></li>
+          <li><a href="#ministries">Ministries</a></li>
           <li><a href="#visit">Visit</a></li>
         </ul>
       </nav>
     </div>
     <div class="foot-bottom wrap" style="padding-left:0; padding-right:0;">
       <span>393 Rocks Church Rd, Pamplin, VA 23958 · (434) 248-6986</span>
-      <span>&copy; <span id="year"></span> Rocks Baptist Church</span>
+      <span>&copy; <span id="year">2026</span> Rocks Baptist Church</span>
     </div>
   </div>
 </footer>
@@ -892,14 +904,37 @@
 
   const navToggle = document.getElementById('navToggle');
   const siteNav = document.getElementById('siteNav');
+  const mobileNavQuery = window.matchMedia('(max-width: 1080px)');
+
+  function setMenuOpen(open) {
+    siteNav.classList.toggle('open', open);
+    navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    siteNav.inert = mobileNavQuery.matches ? !open : false;
+  }
+
+  function syncClosedMenu() {
+    if (!mobileNavQuery.matches) {
+      siteNav.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+      siteNav.inert = false;
+      return;
+    }
+    siteNav.inert = !siteNav.classList.contains('open');
+  }
+
   navToggle.addEventListener('click', () => {
-    const isOpen = siteNav.classList.toggle('open');
-    navToggle.setAttribute('aria-expanded', isOpen);
+    setMenuOpen(!siteNav.classList.contains('open'));
   });
   siteNav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
-    siteNav.classList.remove('open');
-    navToggle.setAttribute('aria-expanded', 'false');
+    setMenuOpen(false);
   }));
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !siteNav.classList.contains('open')) return;
+    navToggle.focus();
+    setMenuOpen(false);
+  });
+  syncClosedMenu();
+  mobileNavQuery.addEventListener('change', syncClosedMenu);
 
   const revealEls = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window){
