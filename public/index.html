@@ -122,6 +122,7 @@
     color: var(--walnut-soft);
     position:relative;
     padding-bottom: 4px;
+    white-space: nowrap;
   }
   nav a::after{
     content:"";
@@ -147,23 +148,24 @@
     width: 26px; height:2px; background: var(--walnut); display:block;
   }
 
-  @media (max-width: 800px){
-    nav{
+  @media (max-width: 1080px){
+    #siteNav{
       position:fixed;
       top: 68px; left:0; right:0;
       background: var(--parchment);
       border-bottom: 1px solid var(--line);
       transform: translateY(-130%);
       transition: transform 0.3s ease;
+      z-index: 90;
     }
-    nav.open{ transform: translateY(0); }
-    nav ul{
+    #siteNav.open{ transform: translateY(0); }
+    #siteNav ul{
       flex-direction:column;
       gap:0;
       padding: 10px 32px 26px;
     }
-    nav ul li{ border-top: 1px solid var(--line); }
-    nav a{ display:block; padding: 16px 0; }
+    #siteNav ul li{ border-top: 1px solid var(--line); }
+    #siteNav a{ display:block; padding: 16px 0; }
     .nav-toggle{ display:flex; }
   }
 
@@ -284,6 +286,7 @@
 
   /* ---------- Section shell ---------- */
   section{ position: relative; padding: 88px 0; }
+  #beliefs{ scroll-margin-top: 84px; }
   .section-head{ max-width: 62ch; margin-bottom: 52px; }
   .section-head .eyebrow{ margin-bottom: 14px; }
   h2{
@@ -420,6 +423,54 @@
   }
   .t-copy{ color: var(--walnut-soft); max-width: 60ch; }
 
+  /* ---------- Beliefs ---------- */
+  .beliefs-layout{
+    display:grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 56px;
+    align-items: center;
+  }
+  .beliefs-kicker{
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--brick);
+    margin-bottom: 18px;
+  }
+  .mission-block .pull-line{
+    font-size: clamp(1.65rem, 3vw, 2.2rem);
+    line-height: 1.35;
+  }
+  .bfm-card{
+    background: var(--parchment-dim);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 36px 32px;
+  }
+  .bfm-card h3{
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.35rem;
+    color: var(--charcoal);
+    margin-bottom: 12px;
+  }
+  .bfm-card p{
+    color: var(--walnut-soft);
+    font-size: 1.02rem;
+    margin-bottom: 24px;
+  }
+  .bfm-card .btn{
+    line-height: 1.45;
+    max-width: 100%;
+    text-align: center;
+  }
+  @media (max-width: 800px){
+    .beliefs-layout{ grid-template-columns: 1fr; gap: 36px; align-items: stretch; }
+    .bfm-card{ padding: 28px 22px; }
+  }
+
   /* ---------- Ministries ---------- */
   .min-grid{
     display:grid;
@@ -507,7 +558,7 @@
     font-size: 1.1rem;
     color: var(--parchment);
   }
-  footer nav ul{ display:flex; gap:24px; list-style:none; }
+  footer nav ul{ display:flex; gap:24px; list-style:none; flex-wrap:wrap; }
   footer nav a{
     text-decoration:none;
     font-family: var(--font-label);
@@ -577,6 +628,7 @@
         <li><a href="#about">Welcome</a></li>
         <li><a href="#times">Service Times</a></li>
         <li><a href="#history">Our History</a></li>
+        <li><a href="#beliefs">Beliefs</a></li>
         <li><a href="#ministries">Ministries</a></li>
         <li><a href="#visit">Visit Us</a></li>
       </ul>
@@ -707,6 +759,27 @@
     </div>
   </section>
 
+  <!-- BELIEFS -->
+  <section id="beliefs">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="eyebrow">What we believe</p>
+        <h2>Mission &amp; Beliefs</h2>
+      </div>
+      <div class="beliefs-layout reveal">
+        <div class="mission-block">
+          <h3 class="beliefs-kicker">Mission Statement</h3>
+          <p class="pull-line">Working together to make disciples of Jesus Christ for the glory of God.</p>
+        </div>
+        <div class="bfm-card">
+          <h3>Baptist Faith &amp; Message</h3>
+          <p>Rocks Baptist Church affirms the Baptist Faith and Message (2000).</p>
+          <a class="btn btn-primary" href="/baptist-faith-and-message.pdf" target="_blank" rel="noopener">Read the full doctrinal statement of the Baptist Faith and Message.</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- MINISTRIES -->
   <section id="ministries">
     <div class="wrap">
@@ -802,6 +875,7 @@
           <li><a href="#about">Welcome</a></li>
           <li><a href="#times">Service Times</a></li>
           <li><a href="#history">History</a></li>
+          <li><a href="#beliefs">Beliefs</a></li>
           <li><a href="#visit">Visit</a></li>
         </ul>
       </nav>
